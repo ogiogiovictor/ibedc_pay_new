@@ -18,7 +18,7 @@ class Kernel extends ConsoleKernel
 
         $schedule->command('app:get-customerpull')->weekly()->withoutOverlapping();
 
-        $schedule->command('app:get-customerpull')->hourly()->withoutOverlapping();
+       // $schedule->command('app:get-customerpull')->hourly()->withoutOverlapping();
 
         //Remove this before you leave the office, this is just for testing purposes
         $schedule->command('app:get-ubvs-customers')->twiceDaily(8, 18)->withoutOverlapping();
@@ -28,13 +28,10 @@ class Kernel extends ConsoleKernel
        // $schedule->command('app:programme-old-accounts')->dailyAt('06:00');
        // $schedule->command('app:programme-disrep-meters')->twiceDaily(8, 18)->withoutOverlapping();
 
-       $schedule->command('app:programme-old-accounts')
-        ->dailyAt('06:00')
-        ->when(function () {
-            $anchor = Carbon::parse('2026-08-24'); // the day it should run
-            return Carbon::now()->startOfDay()->diffInDays($anchor) % 2 === 0;
-        });
-
+       // Runs hourly; each command itself emails its error report only once on Monday, Wednesday and Friday.
+       $schedule->command('app:programme-old-accounts')->hourly()->withoutOverlapping();
+       //$schedule->command('app:programme-maf-meters')->hourly()->withoutOverlapping();
+       $schedule->command('app:programme-maf-meters')->twiceDaily(8, 18)->withoutOverlapping();
 
         $schedule->command('app:programme-disrep-meters')
         ->twiceDaily(8, 18)
@@ -43,6 +40,9 @@ class Kernel extends ConsoleKernel
             $anchor = Carbon::parse('2026-08-24');
             return Carbon::now()->startOfDay()->diffInDays($anchor) % 2 === 0;
         });
+
+        $schedule->command('app:programme-disrep-meters')->hourly()->withoutOverlapping();
+
 
         // $schedule->command('app:prepaid-look-up')
         //      ->withoutOverlapping()

@@ -13,9 +13,12 @@ use App\Models\StoreDisrepMeter;
 use Carbon\Carbon;
 use App\Models\NAC\UploadHouses;
 use App\Mail\OldAccountsErrorReportMail;
+use App\Console\Commands\Concerns\SendsErrorReport;
 
 class ProgrammeOldAccounts extends Command
 {
+    use SendsErrorReport;
+
     /**
      * The name and signature of the console command.
      *
@@ -32,6 +35,12 @@ class ProgrammeOldAccounts extends Command
 
     protected string $programUrl = 'https://ubvs.ibedc.com/api/integration/preprogram_meter';
     protected string $programToken = 'muK2zwbzuZtzwKnCQBvSBHVfu7sDOWf3x0ci4Ekbd4767537';
+
+    // Excel attachment columns: header => width.
+    private const ERROR_COLUMNS = [
+        'Meter No' => 18, 'Account No' => 20, 'Customer Names' => 30, 'Service Center' => 22,
+        'City' => 18, 'Location' => 22, 'Error Message From UBVS' => 70,
+    ];
 
     /**
      * Execute the console command.
@@ -195,33 +204,51 @@ class ProgrammeOldAccounts extends Command
         $this->info("Skipped allocations (already in UploadHouses): {$skipped}");
         $this->info("Failed allocations: {$failed}");
 
-        if (!empty($errorRows)) {
-            try {
-              
-              //  Mail::to([ 'AllBHMs@ibedc.com', 'olumide.adeoye@ibedc.com',  'Eyinade.Wintope@ibedc.com',
-               // 'oluwasegun.ukana@ibedc.com', 'AllRegionalHeads@ibedc.com', 'adebayo.olanipekun@ibedc.com'])
-                //    ->
-                Mail::mailer('alerts')->to([ 'AllBHMs@ibedc.com', 'olumide.adeoye@ibedc.com',  'Eyinade.Wintope@ibedc.com',
-                'oluwasegun.ukana@ibedc.com', 'AllRegionalHeads@ibedc.com', 'adebayo.olanipekun@ibedc.com'])
-                    ->cc([
-                        'victor.ogiogio@ibedc.com',
-                        'babatunde.bodunde@ibedc.com',
-                        'Fatima.Ayandeko@ibedc.com',
-                        'adebayo.oyebamiji@ibedc.com',
-                        'Ademola.Adewumi@ibedc.com',
-                        'Basirat.Opoola@ibedc.com',
-                        'Akintunde.Akinlabi@ibedc.com',
-                        'frank.obasogie@ibedc.com',
-                        'Charles.Edeigba@ibedc.com',
-                        'john.essien@ibedc.com',
-                        'grace.odejayi@ibedc.com',
-                        'customercare@ibedc.com'
-                    ])
-                    ->send(new OldAccountsErrorReportMail($errorRows));
-                $this->info("📧 Error report email queued for " . count($errorRows) . " failed allocation(s).");
-            } catch (\Throwable $e) {
-                $this->error("   ❌ Failed to send error report email: " . $e->getMessage());
-            }
+        if (empty($errorRows)) {
+            return 0;
+        }
+
+        if ($reason = $this->errorReportSkipReason('programme_old_accounts')) {
+            $this->info("📭 {$reason}");
+
+            return 0;
+        }
+
+        try {
+            $errorSummary = $this->summariseErrors($errorRows);
+            $filePath = $this->exportErrorRows(
+                'IBEDC — MAP Programming Error Report',
+                self::ERROR_COLUMNS,
+                array_map(fn ($err) => [
+                    $err['meter_no'], $err['account_no'], $err['customer_name'], $err['service_center'],
+                    $err['city'], $err['location'], $err['error_message'],
+                ], $errorRows),
+                'old_accounts_errors',
+                'IBEDC_MAP_Programming_Errors'
+            );
+            $this->info("💾 Error details saved: {$filePath}");
+
+            Mail::mailer('alerts')->to([ 'AllBHMs@ibedc.com', 'olumide.adeoye@ibedc.com',  'Eyinade.Wintope@ibedc.com',
+            'oluwasegun.ukana@ibedc.com', 'AllRegionalHeads@ibedc.com', 'adebayo.olanipekun@ibedc.com'])
+                ->cc([
+                    'victor.ogiogio@ibedc.com',
+                    'babatunde.bodunde@ibedc.com',
+                    'Fatima.Ayandeko@ibedc.com',
+                    'adebayo.oyebamiji@ibedc.com',
+                    'Ademola.Adewumi@ibedc.com',
+                    'Basirat.Opoola@ibedc.com',
+                    'Akintunde.Akinlabi@ibedc.com',
+                    'frank.obasogie@ibedc.com',
+                    'Charles.Edeigba@ibedc.com',
+                    'john.essien@ibedc.com',
+                    'grace.odejayi@ibedc.com',
+                    'customercare@ibedc.com'
+                ])
+                ->send(new OldAccountsErrorReportMail($errorSummary, count($errorRows), $filePath));
+            $this->markErrorReportSent('programme_old_accounts');
+            $this->info("📧 Error report email queued for " . count($errorRows) . " failed allocation(s).");
+        } catch (\Throwable $e) {
+            $this->error("   ❌ Failed to send error report email: " . $e->getMessage());
         }
 
         return 0;

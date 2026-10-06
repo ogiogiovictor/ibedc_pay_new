@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\SendsErrorReport;
 use App\Mail\MafMetersErrorReportMail;
 use App\Models\StoreDisrepMeter;
 use Illuminate\Console\Command;
@@ -11,6 +12,8 @@ use Illuminate\Support\Facades\Mail;
 
 class ProgrammeMafMeters extends Command
 {
+    use SendsErrorReport;
+
     /**
      * The name and signature of the console command.
      *
@@ -39,6 +42,12 @@ class ProgrammeMafMeters extends Command
     protected int $skipped = 0;
     protected int $failed = 0;
     protected array $errorRows = [];
+
+    // Excel attachment columns: header => width.
+    private const ERROR_COLUMNS = [
+        'Account No' => 20, 'Meter No' => 18, 'Address' => 40, 'Region' => 18,
+        'Business Hub' => 22, 'Error Message' => 70,
+    ];
 
     /**
      * Execute the console command.
@@ -71,17 +80,39 @@ class ProgrammeMafMeters extends Command
         $this->info("   Failed:     {$this->failed}");
         $this->info('***********************************************************');
 
-        if (!empty($this->errorRows)) {
-            try {
-                 Mail::mailer('alerts')->to(['victor.ogiogio@ibedc.com'])
-                    ->cc([
-                        'sandra.agudosi@ibedc.com'
-                    ])
-                    ->send(new MafMetersErrorReportMail($this->errorRows));
-                $this->info("📧 Error report email queued for " . count($this->errorRows) . " failed record(s).");
-            } catch (\Throwable $e) {
-                $this->error("   ❌ Failed to send error report email: " . $e->getMessage());
-            }
+        if (empty($this->errorRows)) {
+            return Command::SUCCESS;
+        }
+
+        if ($reason = $this->errorReportSkipReason('programme_maf_meters')) {
+            $this->info("📭 {$reason}");
+
+            return Command::SUCCESS;
+        }
+
+        try {
+            $errorSummary = $this->summariseErrors($this->errorRows);
+            $filePath = $this->exportErrorRows(
+                'IBEDC — MAF Meters Programming Error Report',
+                self::ERROR_COLUMNS,
+                array_map(fn ($err) => [
+                    $err['account_no'], $err['meter_no'], $err['address'], $err['Region'] ?? '',
+                    $err['BHub'] ?? '', $err['error_message'],
+                ], $this->errorRows),
+                'maf_meters_errors',
+                'IBEDC_MAF_Meters_Programming_Errors'
+            );
+            $this->info("💾 Error details saved: {$filePath}");
+
+            Mail::mailer('alerts')->to(['victor.ogiogio@ibedc.com'])
+                ->cc([
+                    'sandra.agudosi@ibedc.com'
+                ])
+                ->send(new MafMetersErrorReportMail($errorSummary, count($this->errorRows), $filePath));
+            $this->markErrorReportSent('programme_maf_meters');
+            $this->info("📧 Error report email queued for " . count($this->errorRows) . " failed record(s).");
+        } catch (\Throwable $e) {
+            $this->error("   ❌ Failed to send error report email: " . $e->getMessage());
         }
 
         return Command::SUCCESS;

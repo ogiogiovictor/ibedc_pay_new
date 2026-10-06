@@ -253,4 +253,57 @@ class TransactionHistory extends BaseAPIController
               
     }
 
+
+    public function getUBVSHistory(Request $request) {
+        //Get user details from Auth.
+        $user = Auth::user();
+
+        if (!$user->meter_no_primary) {
+            return $this->sendError('No Primary Meter', "Error!", Response::HTTP_BAD_REQUEST);
+        }
+
+        // UBVS expects the account number without separators e.g 19/12/13/3371-01 => 191213337101
+        $accountNumber = preg_replace('/[^A-Za-z0-9]/', '', $user->meter_no_primary);
+
+        try {
+            $response = Http::withToken(config('services.ubvs.token'))
+                ->acceptJson()
+                ->timeout(30)
+                ->connectTimeout(10)
+                ->post(config('services.ubvs.base_url') . '/integration/customer_payment_history', [
+                    'account_number' => $accountNumber,
+                ]);
+        } catch (\Throwable $e) {
+            return $this->sendError('Unable to reach UBVS at the moment', "Error!", Response::HTTP_BAD_GATEWAY);
+        }
+
+        $responseData = $response->json();
+
+        if (!$response->successful() || empty($responseData['status'])) {
+            return $this->sendError($responseData['message'] ?? 'Unable to retrieve payment history', "Error!", Response::HTTP_BAD_REQUEST);
+        }
+
+        $customer = $responseData['data']['customer'] ?? null;
+
+        $history = collect($responseData['data']['payment_history'] ?? [])->map(function ($item) {
+            return [
+                'reference'             => $item['payment_reference'] ?? null,
+                'transaction_reference' => $item['transaction_reference'] ?? null,
+                'amount'                => number_format($item['amount'] ?? 0, 2),
+                'payment_method'        => $item['payment_method'] ?? null,
+                'transaction_type'      => $item['transaction_type'] ?? null,
+                'status'                => $item['status'] ?? null,
+                'agent'                 => $item['aggregator'] ?? null,
+                'timestamp'             => $item['payment_date'] ?? null,
+                'date'                  => !empty($item['payment_date']) ? \Carbon\Carbon::parse($item['payment_date'])->toDateTimeString() : null,
+            ];
+        })->values();
+
+        return $this->sendSuccess([
+            'customer'        => $customer,
+            'payment_history' => $history,
+        ], 'Transaction history retrieved successfully', Response::HTTP_OK);
+
+    }
+
 }

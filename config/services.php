@@ -31,4 +31,9 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'ubvs' => [
+        'base_url' => env('UBVS_API_URL', 'https://ubvs.ibedc.com/api'),
+        'token' => env('UBVS_API_TOKEN'),
+    ],
+
 ];

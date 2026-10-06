@@ -47,11 +47,13 @@ class ExportPaidForMeter extends Command
         'janet.dairo@ibedc.com',
         'Olanike.adebayo@ibedc.com',
         'surajudeen.olagunju@ibedc.com',
-         'Daniel.marcus@ibedc.com',
+        'Daniel.marcus@ibedc.com',
         'Opeoluwa.adewole@ibedc.com',
         'tejumade.adediran@ibedc.com',
-        'Olutoye.ogunleye@ibedc.com'
-
+        'Olutoye.ogunleye@ibedc.com',
+        'babatunde.bodunde@ibedc.com',
+        'frank.obasogie@ibedc.com',
+        'sandra.agudosi@ibedc.com'
     ];
 
     // Summary key => [evaluated value, sheet name]. All sheets are status = 2.

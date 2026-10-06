@@ -59,8 +59,18 @@
       vertical-align: top;
     }
 
+    .error-table td.num,
+    .error-table th.num {
+      text-align: right;
+    }
+
     .error-table tr:nth-child(even) td {
       background-color: #f9f9f9;
+    }
+
+    .error-table tr.total-row td {
+      background-color: #fdecea;
+      font-weight: bold;
     }
 
     .footer {
@@ -95,34 +105,30 @@
 
                   <p>
                     The scheduled map accounts meter programming run encountered
-                    <b>{{ count($errors) }}</b> {{ count($errors) === 1 ? 'error' : 'errors' }}.
-                    Details are listed below for review.
+                    <b>{{ number_format($totalErrors) }}</b> {{ $totalErrors === 1 ? 'error' : 'errors' }}.
+                    The breakdown by error is below; the affected meters and accounts are in the attached Excel file.
                   </p>
 
                   <table role="presentation" class="error-table">
                     <thead>
                       <tr>
-                        <th>Meter No</th>
-                        <th>Account No</th>
-                        <th>Customer Names</th>
-                        <th>Service Center</th>
-                        <th>City</th>
-                        <th>Location</th>
+                        <th>#</th>
                         <th>Error Message From UBVS</th>
+                        <th class="num">Count</th>
                       </tr>
                     </thead>
                     <tbody>
-                      @foreach ($errors as $row)
+                      @foreach ($errorSummary as $i => $row)
                         <tr>
-                          <td>{{ $row['meter_no'] ?: 'N/A' }}</td>
-                          <td>{{ $row['account_no'] ?: 'N/A' }}</td>
-                          <td>{{ $row['customer_name'] ?: 'N/A' }}</td>
-                          <td>{{ $row['service_center'] ?: 'N/A' }}</td>
-                          <td>{{ $row['city'] ?: 'N/A' }}</td>
-                          <td>{{ $row['location'] ?? 'N/A' }}</td>
-                          <td>{{ $row['error_message'] ?: 'N/A' }}</td>
+                          <td>{{ $i + 1 }}</td>
+                          <td>{{ $row['error_message'] }}</td>
+                          <td class="num">{{ number_format($row['count']) }}</td>
                         </tr>
                       @endforeach
+                      <tr class="total-row">
+                        <td colspan="2">Total</td>
+                        <td class="num">{{ number_format($totalErrors) }}</td>
+                      </tr>
                     </tbody>
                   </table>
 

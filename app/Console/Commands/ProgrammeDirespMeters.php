@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\SendsErrorReport;
 use App\Mail\DisrepMetersErrorReportMail;
 use App\Models\StoreDisrepMeter;
 use Illuminate\Console\Command;
@@ -11,6 +12,8 @@ use Illuminate\Support\Facades\Mail;
 
 class ProgrammeDirespMeters extends Command
 {
+    use SendsErrorReport;
+
     /**
      * The name and signature of the console command.
      *
@@ -39,6 +42,12 @@ class ProgrammeDirespMeters extends Command
     protected int $skipped = 0;
     protected int $failed = 0;
     protected array $errorRows = [];
+
+    // Excel attachment columns: header => width.
+    private const ERROR_COLUMNS = [
+        'Account No' => 20, 'Meter No' => 18, 'Address' => 40, 'Region' => 18,
+        'Business Hub' => 22, 'Error Message From UBVS' => 70,
+    ];
 
     /**
      * Execute the console command.
@@ -71,30 +80,53 @@ class ProgrammeDirespMeters extends Command
         $this->info("   Failed:     {$this->failed}");
         $this->info('***********************************************************');
 
-        if (!empty($this->errorRows)) {
-            try {
-                 Mail::mailer('alerts')->to([ 'AllBHMs@ibedc.com', 'olumide.adeoye@ibedc.com',  'Eyinade.Wintope@ibedc.com',
+        if (empty($this->errorRows)) {
+            return Command::SUCCESS;
+        }
+
+        if ($reason = $this->errorReportSkipReason('programme_disrep_meters')) {
+            $this->info("📭 {$reason}");
+
+            return Command::SUCCESS;
+        }
+
+        try {
+            $errorSummary = $this->summariseErrors($this->errorRows);
+            $filePath = $this->exportErrorRows(
+                'IBEDC — DISREP Meters Programming Error Report',
+                self::ERROR_COLUMNS,
+                array_map(fn ($err) => [
+                    $err['account_no'], $err['meter_no'], $err['address'], $err['Region'] ?? '',
+                    $err['BHub'] ?? '', $err['error_message'],
+                ], $this->errorRows),
+                'disrep_meters_errors',
+                'IBEDC_DISREP_Meters_Programming_Errors'
+            );
+            $this->info("💾 Error details saved: {$filePath}");
+
+            Mail::mailer('alerts')->to([ 'AllBHMs@ibedc.com', 'olumide.adeoye@ibedc.com',  'Eyinade.Wintope@ibedc.com',
                 'oluwasegun.ukana@ibedc.com', 'AllRegionalHeads@ibedc.com', 'adebayo.olanipekun@ibedc.com'])
-                    ->cc([
-                        'victor.ogiogio@ibedc.com',
-                        'babatunde.bodunde@ibedc.com',
-                        'Fatima.Ayandeko@ibedc.com',
-                        'adebayo.oyebamiji@ibedc.com',
-                        'Ademola.Adewumi@ibedc.com',
-                        'Basirat.Opoola@ibedc.com',
-                        'Akintunde.Akinlabi@ibedc.com',
-                        'frank.obasogie@ibedc.com',
-                        'Charles.Edeigba@ibedc.com',
-                        'john.essien@ibedc.com',
-                        'grace.odejayi@ibedc.com',
-                        'customercare@ibedc.com',
-                        'sandra.agudosi@ibedc.com'
-                    ])
-                    ->send(new DisrepMetersErrorReportMail($this->errorRows));
-                $this->info("📧 Error report email queued for " . count($this->errorRows) . " failed record(s).");
-            } catch (\Throwable $e) {
-                $this->error("   ❌ Failed to send error report email: " . $e->getMessage());
-            }
+                ->cc([
+                    'victor.ogiogio@ibedc.com',
+                    'babatunde.bodunde@ibedc.com',
+                    'Fatima.Ayandeko@ibedc.com',
+                    'adebayo.oyebamiji@ibedc.com',
+                    'Ademola.Adewumi@ibedc.com',
+                    'Basirat.Opoola@ibedc.com',
+                    'Akintunde.Akinlabi@ibedc.com',
+                    'frank.obasogie@ibedc.com',
+                    'Charles.Edeigba@ibedc.com',
+                    'john.essien@ibedc.com',
+                    'grace.odejayi@ibedc.com',
+                    'customercare@ibedc.com',
+                    'sandra.agudosi@ibedc.com',
+                    'ikechukwu.solomon@ibedc.com'
+                ])
+                ->send(new DisrepMetersErrorReportMail($errorSummary, count($this->errorRows), $filePath));
+            $this->markErrorReportSent('programme_disrep_meters');
+            $this->info("📧 Error report email queued for " . count($this->errorRows) . " failed record(s).");
+        } catch (\Throwable $e) {
+            $this->error("   ❌ Failed to send error report email: " . $e->getMessage());
         }
 
         return Command::SUCCESS;

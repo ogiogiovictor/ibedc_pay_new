@@ -120,6 +120,7 @@ Route::group(['prefix' => 'V3_OUTRIBD_iOAUTH_markedxMONITOR', 'middleware' => 'm
         Route::group(['prefix' => 'ubvs'], function () {  
            Route::controller(TransactionHistory::class)->group(function() {
               Route::get('transactions', 'getUBVSCustomerHistory')->name('transactions');
+               Route::get('get_history', 'getUBVSHistory')->name('get_history');
            });
         });
 
