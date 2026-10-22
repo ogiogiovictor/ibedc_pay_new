@@ -44,6 +44,7 @@ class Generatemapid extends Command
         $totalSuccess = 0;
         $totalFailed = 0;
 
+
         UploadHouses::with(['landlordinfo', 'account'])
             ->whereYear('created_at', $year)
             ->whereMonth('created_at', $month)

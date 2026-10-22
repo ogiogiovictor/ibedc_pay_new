@@ -155,16 +155,20 @@ class ProgrammeOldAccounts extends Command
                         'error_message' => (string) $errMsg,
                     ];
                 } else {
-                    // Create StoreDisrepMeter record
-                    StoreDisrepMeter::create([
-                        'account_no' => $accountNo,
-                        'meter_no' => $meterNo,
-                        'address' => $prevAccountRaw ?: null,
-                        'phone' => $prevAccountRaw ?: null,
-                        'date_installed' => Carbon::now(),
-                        'region' => "old_accounts",
-                        'business_hub' => "old_accounts",
-                    ]);
+                    // Create StoreDisrepMeter record — only for meters programmed by this run,
+                    // an already linked meter is not stored (and so not counted) again.
+                    if (!$alreadyProgrammed) {
+                        StoreDisrepMeter::create([
+                            'account_no' => $accountNo,
+                            'meter_no' => $meterNo,
+                            'address' => $prevAccountRaw ?: null,
+                            'phone' => $prevAccountRaw ?: null,
+                            'date_installed' => Carbon::now(),
+                            'region' => "old_accounts",
+                            'business_hub' => "old_accounts",
+                            'type' => 'map',
+                        ]);
+                    }
 
                     // Update customer progress to 6
                     $customer->progress = 6;
@@ -242,9 +246,11 @@ class ProgrammeOldAccounts extends Command
                     'Charles.Edeigba@ibedc.com',
                     'john.essien@ibedc.com',
                     'grace.odejayi@ibedc.com',
-                    'customercare@ibedc.com'
+                    'customercare@ibedc.com',
+                    'Johnson.Tinuoye@ibedc.com',
+                    'john.essien@ibedc.com'
                 ])
-                ->send(new OldAccountsErrorReportMail($errorSummary, count($errorRows), $filePath));
+                ->send(new OldAccountsErrorReportMail($errorSummary, count($errorRows), $filePath, $this->monthlyProgrammedSummary()));
             $this->markErrorReportSent('programme_old_accounts');
             $this->info("📧 Error report email queued for " . count($errorRows) . " failed allocation(s).");
         } catch (\Throwable $e) {

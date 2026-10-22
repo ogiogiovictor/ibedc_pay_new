@@ -3,7 +3,7 @@
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-    <title>WELCOME TO IBEDC PAY</title>
+    <title>WELCOME TO IBEDC ACCOUNTS</title>
     <style media="all" type="text/css">
     /* -------------------------------------
     GLOBAL RESETS
@@ -315,14 +315,14 @@
             </table>
 
             <!-- START CENTERED WHITE CONTAINER -->
-            <span class="preheader">Welcome to IBECPay</span><br/>
+            <span class="preheader">Welcome to IBEDC Accounts</span><br/>
             <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="main">
 
               <!-- START MAIN CONTENT AREA -->
               <tr>
                 <td class="wrapper">
                   <p><b>Hi {{ strtoupper($name) }},</b></p>
-                  <p>we're pleased to inform you that an OTP (One-Time Password) has been sent to your registered email address to ensure secure access to your IBECPay account.<br/></p>
+                  <p>we're pleased to inform you that an OTP (One-Time Password) has been sent to your registered email address to ensure secure access to your IBEDC Account.<br/></p>
                   <table role="presentation" border="0" cellpadding="0" cellspacing="0">
                     <tbody>
                       <tr>
@@ -346,13 +346,12 @@
 
                               <tr>
                                 <td>   Should you encounter any issues or need further assistance, our support team is here to help.<br/>
-
-Thank you for trusting IBECPay for your energy management needs. We're committed to providing you with a seamless and secure experience every time. <br/> </td>
+ </td>
                                 
                               </tr>
 
                               <tr>
-                                <td>   <p><b>You can vend or pay bills using https://pay.ibedc.com</b></p>
+                                <td>  
 
 <p>Best regards,</p>
 Ibadan Electricity Distribution Company (IBEDC)</td>

@@ -33,6 +33,9 @@ class ExportPaidForMeter extends Command
     protected $description = 'Export status 2 upload houses that paid for meter but have no account number to Excel (summary, With Billing, With Regional Billing, With Regional Head) and email the business hub summary';
 
     private const RECIPIENTS = [
+        'idris.tijani@ibedc.com',
+        'basirat.akande@ibedc.com',
+        'janet.dairo@ibedc.com',
         'victor.ogiogio@ibedc.com',
         'Eyinade.Wintope@ibedc.com',
         'basirat.opoola@ibedc.com',
@@ -53,7 +56,9 @@ class ExportPaidForMeter extends Command
         'Olutoye.ogunleye@ibedc.com',
         'babatunde.bodunde@ibedc.com',
         'frank.obasogie@ibedc.com',
-        'sandra.agudosi@ibedc.com'
+        'sandra.agudosi@ibedc.com',
+        'Ademola.Adewumi@ibedc.com',
+        'Johnson.Tinuoye@ibedc.com'
     ];
 
     // Summary key => [evaluated value, sheet name]. All sheets are status = 2.

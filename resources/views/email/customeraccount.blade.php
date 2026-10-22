@@ -3,7 +3,7 @@
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-    <title>WELCOME TO IBEDC PAY</title>
+    <title>WELCOME TO IBEDC ACCOUNTS</title>
     <style media="all" type="text/css">
     /* -------------------------------------
     GLOBAL RESETS
@@ -319,7 +319,7 @@
 
 
             <!-- START CENTERED WHITE CONTAINER -->
-            <span class="preheader">IBECPay Account Creation</span>
+            <span class="preheader">IBEDC Accounts</span>
             <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="main">
 
               <!-- START MAIN CONTENT AREA -->
@@ -357,7 +357,7 @@
                               </tr>
 
                               <tr>
-                                <td> <p> With this account number, you can conveniently pay all your bills using IBEDCpay. We warmly welcome you once again and believe you will continue to be a valued customer.
+                                <td> <p> With this account number, you can conveniently pay all your bills. We warmly welcome you once again and believe you will continue to be a valued customer.
 
                                     To apply for a meter immediately using your account number, please use this link: https://msms.ibedc.com/map/
 
@@ -371,9 +371,8 @@
                               </tr>
 
                               <tr>
-                                <td> 
-                              
-                                <p><b>You can vend or pay bills using https://pay.ibedc.com</b></p>
+                                <td> <p>Best regards,</p>
+                                    <p>Ibadan Electricity Distribution Company (IBEDC)</p>
                               </td>
                               </tr>
                             </tbody>
@@ -396,7 +395,7 @@
               <table role="presentation" border="0" cellpadding="0" cellspacing="0">
                 <tr>
                   <td class="content-block">
-                    <span class="apple-link">Copyright © <?php echo date('Y'); ?> IBEDC PAY. All rights reserved. </span>
+                    <span class="apple-link">Copyright © <?php echo date('Y'); ?> IBEDC Accounts. All rights reserved. </span>
                     
                   </td>
                 </tr>

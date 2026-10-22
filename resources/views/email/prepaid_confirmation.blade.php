@@ -3,7 +3,7 @@
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-    <title>WELCOME TO IBEDC PAY</title>
+    <title>WELCOME TO IBEDC ACCOUNTS</title>
     <style media="all" type="text/css">
     /* -------------------------------------
     GLOBAL RESETS
@@ -319,14 +319,14 @@
 
 
             <!-- START CENTERED WHITE CONTAINER -->
-            <span class="preheader">Your IBECPay Prepaid Token Confirmation</span>
+            <span class="preheader">Your IBEDC Prepaid Token Confirmation</span>
             <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="main">
 
               <!-- START MAIN CONTENT AREA -->
               <tr>
                 <td class="wrapper">
                   <p>Hi {{ $name }}</p>
-                  <p>We're thrilled to confirm that a prepaid token has been successfully generated for your IBECPay account.</p><br/>
+                  <p>We're thrilled to confirm that a prepaid token has been successfully generated for your IBEDC Account.</p><br/>
                   <p>Token Details:</p>
                   <table role="presentation" border="0" cellpadding="0" cellspacing="0">
                     <tbody>
@@ -352,9 +352,9 @@
                               </tr>
 
                               <tr>
-                                <td> <p>Thank you for choosing IBECPay for your energy needs. We're committed to providing you with a seamless and reliable service.<br/></p> 
+                                <td> <p>Thank you for choosing IBEDC for your energy needs. We're committed to providing you with a seamless and reliable service.<br/></p> 
                               
-                                <p><b>You can vend or pay bills using https://pay.ibedc.com</b></p>
+                              
                               </td>
                               </tr>
                             </tbody>

@@ -3,7 +3,7 @@
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-    <title>IBEDC PAY</title>
+    <title>IBEDC Accounts</title>
     <style media="all" type="text/css">
     /* -------------------------------------
     GLOBAL RESETS
@@ -315,7 +315,7 @@
             </table>
 
             <!-- START CENTERED WHITE CONTAINER -->
-            <span class="preheader">IBECPay</span><br/>
+            <span class="preheader">IBEC Account</span><br/>
             <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="main">
 
               <!-- START MAIN CONTENT AREA -->
@@ -341,14 +341,7 @@
                               <tr>
                                 <td>
 
-                                <p>
-
-             
-                    Thank you for trusting IBECPay for your energy management needs. We're committed to providing you with a seamless and secure experience every time. <br/>
-                        </p>
-
-                        <p><b>You can vend or pay bills using https://pay.ibedc.com</b></p>
-
+                             
                         <p>Best regards,</p>
                         Ibadan Electricity Distribution Company (IBEDC)
 
@@ -376,7 +369,7 @@
               <table role="presentation" border="0" cellpadding="0" cellspacing="0">
                 <tr>
                   <td class="content-block">
-                    <span class="apple-link">Copyright © <?php echo date('Y'); ?> IBEDCPAY. All rights reserved. </span>
+                    <span class="apple-link">Copyright © <?php echo date('Y'); ?> IBEDC Accounts. All rights reserved. </span>
                     
                   </td>
                 </tr>

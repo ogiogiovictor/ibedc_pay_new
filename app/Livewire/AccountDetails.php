@@ -805,14 +805,24 @@ class AccountDetails extends Component
             }
 
           
+            $ogranisationName = $landlordInfo->organisational_name ?? '';
 
-            $fname = !empty($landlordInfo->organisational_name)
-                ? $landlordInfo->organisational_name
-                : ($landlordInfo->landlord_othernames ?? $account->firstname ?? '');
+           
+            if(!empty($ogranisationName)) {
+                $fname = $ogranisationName;
+                $sname = '';
+            } else {
+                $fname = $landlordInfo->landlord_othernames ?? $account->firstname ?? '';
+                $sname = $landlordInfo->landlord_surname ?? $account->surname ?? '';
+            }
 
-            $sname = !empty($landlordInfo->organisational_name)
-                ? $landlordInfo->landlord_othernames
-                : ($landlordInfo->landlord_surname ?? $account->surname ?? '');
+            // $fname = !empty($landlordInfo->organisational_name)
+            //     ? $landlordInfo->organisational_name
+            //     : ($landlordInfo->landlord_othernames ?? $account->firstname ?? '');
+
+            // $sname = !empty($landlordInfo->organisational_name)
+            //     ? $landlordInfo->landlord_othernames
+            //     : ($landlordInfo->landlord_surname ?? $account->surname ?? '');
 
             $data = [
                 'first_name' => $fname,

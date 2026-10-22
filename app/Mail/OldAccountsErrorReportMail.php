@@ -16,11 +16,13 @@ class OldAccountsErrorReportMail extends Mailable implements ShouldQueue
 
     /**
      * @param array<int, array{error_message: string, count: int}> $errorSummary
+     * @param array<int, array{month: string, map: int, disrep: int}> $monthlySummary
      */
     public function __construct(
         public array $errorSummary,
         public int $totalErrors,
         public string $filePath,
+        public array $monthlySummary = [],
     ) {
     }
 
@@ -38,6 +40,7 @@ class OldAccountsErrorReportMail extends Mailable implements ShouldQueue
             with: [
                 'errorSummary' => $this->errorSummary,
                 'totalErrors'  => $this->totalErrors,
+                'monthlySummary' => $this->monthlySummary,
             ],
         );
     }

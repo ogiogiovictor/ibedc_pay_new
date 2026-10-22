@@ -18,7 +18,7 @@ class Kernel extends ConsoleKernel
 
         $schedule->command('app:get-customerpull')->weekly()->withoutOverlapping();
 
-       // $schedule->command('app:get-customerpull')->hourly()->withoutOverlapping();
+        $schedule->command('app:get-customerpull')->hourly()->withoutOverlapping();
 
         //Remove this before you leave the office, this is just for testing purposes
         $schedule->command('app:get-ubvs-customers')->twiceDaily(8, 18)->withoutOverlapping();
@@ -80,11 +80,20 @@ class Kernel extends ConsoleKernel
         
         $schedule->command('app:export-paid-for-meter')->weekdays()->at('07:00')->withoutOverlapping();
 
-         $schedule->command('sync:meter-status')
+        $schedule->command('sync:meter-status')
         ->twiceDaily(8, 18)
         ->withoutOverlapping()
         ->when(function () {
             $anchor = Carbon::parse('2026-08-24');
+            return Carbon::now()->startOfDay()->diffInDays($anchor) % 2 === 0;
+        });
+
+
+         $schedule->command('app:pending-dtm-validation')
+        ->twiceDaily(8, 18)
+        ->withoutOverlapping()
+        ->when(function () {
+            $anchor = Carbon::parse('2026-10-01');
             return Carbon::now()->startOfDay()->diffInDays($anchor) % 2 === 0;
         });
 

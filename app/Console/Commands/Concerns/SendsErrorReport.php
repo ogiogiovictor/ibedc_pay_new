@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Concerns;
 
+use App\Models\StoreDisrepMeter;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
@@ -72,6 +73,44 @@ trait SendsErrorReport
         $summary = [];
         foreach ($counts as $message => $count) {
             $summary[] = ['error_message' => (string) $message, 'count' => $count];
+        }
+
+        return $summary;
+    }
+
+    /**
+     * Meters programmed per month, split into MAP and DISREP, from the first stored month to the current one.
+     * Months follow Nigerian time (UTC+1), the stored timestamps are UTC.
+     *
+     * @return array<int, array{month: string, map: int, disrep: int}>
+     */
+    protected function monthlyProgrammedSummary(): array
+    {
+        $first = StoreDisrepMeter::min('created_at');
+
+        if (!$first) {
+            return [];
+        }
+
+        $rows = StoreDisrepMeter::whereNotNull('type')
+            ->selectRaw('YEAR(DATEADD(hour, 1, created_at)) AS y, MONTH(DATEADD(hour, 1, created_at)) AS m, type, COUNT(DISTINCT meter_no) AS total')
+            ->groupByRaw('YEAR(DATEADD(hour, 1, created_at)), MONTH(DATEADD(hour, 1, created_at)), type')
+            ->get();
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[sprintf('%04d-%02d', $row->y, $row->m)][$row->type] = (int) $row->total;
+        }
+
+        $summary = [];
+        $end = Carbon::now('Africa/Lagos')->startOfMonth();
+        for ($month = Carbon::parse($first, 'UTC')->setTimezone('Africa/Lagos')->startOfMonth(); $month->lte($end); $month->addMonth()) {
+            $typed = $counts[$month->format('Y-m')] ?? [];
+            $summary[] = [
+                'month' => $month->format('F Y'),
+                'map' => $typed['map'] ?? 0,
+                'disrep' => $typed['disrep'] ?? 0,
+            ];
         }
 
         return $summary;

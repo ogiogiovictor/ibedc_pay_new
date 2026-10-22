@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Jobs\MeterProgrammedNotificationJob;
 use App\Models\NAC\UploadHouses;
+use App\Models\StoreDisrepMeter;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\Log;
 class ProgrammeMeter extends Command
 {
     /**
-     * Examples:
+     *   Examples:
      *   php artisan app:programme-meter
      *   php artisan app:programme-meter 11195
      *   php artisan app:programme-meter 11195,11196,11197
@@ -224,6 +225,26 @@ class ProgrammeMeter extends Command
             }
 
             $this->info("   ✅ Meter {$meterNo} successfully programmed via UBVS");
+
+            // Store the record for the monthly programmed count. A failure here must
+            // not stop the MSMS notify below — the meter is already programmed.
+            try {
+                StoreDisrepMeter::create([
+                    'account_no' => $house->account_no,
+                    'meter_no' => $meterNo,
+                    'address' => $house->full_address,
+                    'date_installed' => $data['InstallationInformation']['InstallationDate'] ?? null,
+                    'region' => $house->region,
+                    'business_hub' => $house->business_hub,
+                    'type' => 'map',
+                ]);
+            } catch (\Throwable $e) {
+                Log::error('ProgrammeMeter: failed to store programmed meter record', [
+                    'upload_houses_id' => $house->id,
+                    'meter_no' => $meterNo,
+                    'message' => $e->getMessage(),
+                ]);
+            }
 
             // Notify MSMS that the meter has been programmed
             $notifyPayload = [

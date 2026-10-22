@@ -120,9 +120,11 @@ class ProgrammeDirespMeters extends Command
                     'grace.odejayi@ibedc.com',
                     'customercare@ibedc.com',
                     'sandra.agudosi@ibedc.com',
-                    'ikechukwu.solomon@ibedc.com'
+                    'ikechukwu.solomon@ibedc.com',
+                    'Johnson.Tinuoye@ibedc.com',
+                    'john.essien@ibedc.com'
                 ])
-                ->send(new DisrepMetersErrorReportMail($errorSummary, count($this->errorRows), $filePath));
+                ->send(new DisrepMetersErrorReportMail($errorSummary, count($this->errorRows), $filePath, $this->monthlyProgrammedSummary()));
             $this->markErrorReportSent('programme_disrep_meters');
             $this->info("📧 Error report email queued for " . count($this->errorRows) . " failed record(s).");
         } catch (\Throwable $e) {
@@ -257,7 +259,7 @@ class ProgrammeDirespMeters extends Command
 
             // Treat "already linked" as already-programmed rather than a failure —
             // the meter/account was programmed on a previous run, so we still
-            // want to store the record and notify MSMS below.
+            // notify MSMS below, but it is not stored (and so not counted) again.
             $errMessage = (string) ($programData['err_message'] ?? '');
             $alreadyProgrammed = str_contains($errMessage, 'Account already has a meter linked')
                 || str_contains($errMessage, 'Meter is already linked to another account')
@@ -280,23 +282,24 @@ class ProgrammeDirespMeters extends Command
             }
 
             if ($alreadyProgrammed) {
-                $this->warn("   ⚠️  Meter {$meterNo} already linked (programmed previously) — storing record and notifying MSMS anyway");
+                $this->warn("   ⚠️  Meter {$meterNo} already linked (programmed previously) — not storing, notifying MSMS only");
             } else {
                 $this->info("   ✅ Meter {$meterNo} successfully programmed via UBVS");
+
+                // 3. Store the record
+                StoreDisrepMeter::create([
+                    'account_no' => $accountNo,
+                    'meter_no' => $meterNo,
+                    'address' => $record['Address'] ?? null,
+                    'phone' => $record['PhoneNo'] ?? null,
+                    'date_installed' => $record['DateInstalled'] ?? null,
+                    'region' => $record['Region'] ?? null,
+                    'business_hub' => $record['BHub'] ?? null,
+                    'type' => 'disrep',
+                ]);
+
+                $this->info("   💾 Stored DISREP meter record for Account No: {$accountNo}");
             }
-
-            // 3. Store the record
-            StoreDisrepMeter::create([
-                'account_no' => $accountNo,
-                'meter_no' => $meterNo,
-                'address' => $record['Address'] ?? null,
-                'phone' => $record['PhoneNo'] ?? null,
-                'date_installed' => $record['DateInstalled'] ?? null,
-                'region' => $record['Region'] ?? null,
-                'business_hub' => $record['BHub'] ?? null,
-            ]);
-
-            $this->info("   💾 Stored DISREP meter record for Account No: {$accountNo}");
 
             // 4. Notify MSMS that the meter has been programmed
             $notifyPayload = [
@@ -342,7 +345,7 @@ class ProgrammeDirespMeters extends Command
 
             $this->programmed++;
 
-            $this->info("   ✅ Account No {$accountNo} COMPLETE: Meter {$meterNo} programmed, stored, and MSMS notified");
+            $this->info("   ✅ Account No {$accountNo} COMPLETE: Meter {$meterNo} programmed and MSMS notified");
         } catch (\Throwable $e) {
             $this->failed++;
 

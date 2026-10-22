@@ -3,7 +3,7 @@
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-    <title>IBEDC PAY</title>
+    <title>IBEDC Accounts</title>
     <style media="all" type="text/css">
     body {
       font-family: Helvetica, sans-serif;
@@ -101,7 +101,7 @@
             <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="main">
               <tr>
                 <td class="wrapper">
-                  <p><b>MAP Programming — Error Report</b></p>
+                  <p><b>MAP Autoprogramming Programming — Error Report</b></p>
 
                   <p>
                     The scheduled map accounts meter programming run encountered
@@ -131,6 +131,8 @@
                       </tr>
                     </tbody>
                   </table>
+
+                  @include('email.partials.monthly_programmed_summary')
 
                   <p style="margin-top:16px;">Best regards,<br/>Ibadan Electricity Distribution Company (IBEDC)</p>
                 </td>

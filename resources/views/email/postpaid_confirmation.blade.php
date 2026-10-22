@@ -3,7 +3,7 @@
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-    <title>WELCOME TO IBEDC PAY</title>
+    <title>WELCOME TO IBEDC Accounts</title>
     <style media="all" type="text/css">
     /* -------------------------------------
     GLOBAL RESETS
@@ -315,14 +315,14 @@
             </table>
 
             <!-- START CENTERED WHITE CONTAINER -->
-            <span class="preheader">Your IBECPay Postpaid Bill Payment Confirmation</span>
+            <span class="preheader">Your IBEDC Postpaid Bill Payment Confirmation</span>
             <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="main">
 
               <!-- START MAIN CONTENT AREA -->
               <tr>
                 <td class="wrapper">
                   <p>Hi {{ $name }}</p>
-                  <p>We're pleased to inform you that your postpaid bill payment has been successfully processed through IBECPay.</p><br/>
+                  <p>We're pleased to inform you that your postpaid bill payment has been successfully processed through IBEDC Accounts.</p><br/>
                   <p><b>Payment Details</b></p>
                   <table role="presentation" border="0" cellpadding="0" cellspacing="0">
                     <tbody>
@@ -348,7 +348,7 @@
                               <tr>
                                 <td> <p>Thank you for choosing IBECPay for your energy management needs. We appreciate your continued trust and look forward to serving you in the future.</p>
                               
-                                <p><b>You can vend or pay bills using https://pay.ibedc.com</b></p>
+                                
                               </td>
                               </tr>
 
