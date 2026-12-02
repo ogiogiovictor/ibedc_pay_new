@@ -26,11 +26,11 @@ class RegisterRequest extends FormRequest
             "name" => 'required',
             "email" => 'required|email|unique:users,email',
             "phone" => "required|digits:11|unique:users,phone",
-            "region" => "nullable|string|max:20",
-            "business_hub" => "nullable|string",
-            "sc" => "nullable|string",
-            "authority" => "sometimes|string",
-           // "pin" => "required|numeric",
+            // 'authority', 'region', 'business_hub' and 'sc' are intentionally not
+            // accepted from public registration. A role grants admin access, and
+            // the location fields scope which customer applications staff
+            // endpoints return. Staff accounts are created by a super admin
+            // in the admin portal (App\Livewire\AddUser).
              'password' => [
                  'required',
                   Password::min(6) // Minimum length of 8 characters

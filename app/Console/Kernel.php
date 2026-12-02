@@ -25,6 +25,19 @@ class Kernel extends ConsoleKernel
 
         $schedule->command('app:programme-meter')->hourly()->withoutOverlapping();
 
+        // Weekly programmed-meters report (Excel + email), every Sunday night, for the current month.
+        $schedule->command('app:programme-meter --weekly-report')
+            ->weeklyOn(0, '23:00')
+            ->timezone('Africa/Lagos');
+
+        // On the first Sunday of the month, also send last month's final report — its last
+        // few days usually fall after its last Sunday and would otherwise never be reported.
+        $lastMonth = Carbon::now('Africa/Lagos')->startOfMonth()->subMonth();
+        $schedule->command("app:programme-meter --weekly-report --year={$lastMonth->year} --month={$lastMonth->month}")
+            ->weeklyOn(0, '23:00')
+            ->timezone('Africa/Lagos')
+            ->when(fn () => Carbon::now('Africa/Lagos')->day <= 7);
+
        // $schedule->command('app:programme-old-accounts')->dailyAt('06:00');
        // $schedule->command('app:programme-disrep-meters')->twiceDaily(8, 18)->withoutOverlapping();
 
@@ -66,6 +79,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('app:get-ubvs-customer-records')->weekly()->mondays()->at(rand(0, 23) . ':' . rand(0, 59));
 
         $schedule->command('app:clean-log')->dailyAt('02:00');
+
+        $schedule->command('app:rejected-meter-request')->dailyAt('11:00');
 
         $schedule->command('app:generatemapid', [Carbon::now()->year, Carbon::now()->month])
                 ->dailyAt('03:00')

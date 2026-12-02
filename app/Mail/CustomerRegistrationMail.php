@@ -14,13 +14,15 @@ class CustomerRegistrationMail extends Mailable
     use Queueable, SerializesModels;
 
     private $user;
+    private $pin;
 
     /**
      * Create a new message instance.
      */
-    public function __construct($user)
+    public function __construct($user, string $pin)
     {
         $this->user = $user;
+        $this->pin = $pin;
     }
 
     /**
@@ -40,7 +42,7 @@ class CustomerRegistrationMail extends Mailable
     {
         return new Content(
             view: 'email.welcomemail',
-            with: ['name' => $this->user->name, 'email' => $this->user->email, 'user_code' => $this->user->user_code, 'pin'=> $this->user->pin, 'phone' => $this->user->phone ],
+            with: ['name' => $this->user->name, 'email' => $this->user->email, 'user_code' => $this->user->user_code, 'pin'=> $this->pin, 'phone' => $this->user->phone ],
         );
     }
 

@@ -2,73 +2,63 @@
 
 namespace App\Http\Controllers\Authenticate;
 
-use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\User;
 use Symfony\Component\HttpFoundation\Response;
 use App\Http\Controllers\BaseAPIController;
 use App\Jobs\PinJob;
-use App\Helpers\StringHelper;
+use App\Services\PinService;
 use Illuminate\Support\Facades\Hash;
 
 
 class ForgotController extends BaseAPIController
 {
-    public function forgotPass(Request $request) {
+    private const RESET_REQUESTED_MESSAGE = 'If an account exists for this email, a PIN has been sent to it. Please check your email for the PIN to continue the process.';
+
+    public function forgotPass(Request $request, PinService $pins) {
 
         $validatedData = $request->validate([
             'email' => 'required|string',
-            // Add other validation rules as needed
         ]);
 
-
-       // $user = User::where("email", trim($request->email))->first();
-        $user = User::whereRaw('LOWER(email) = ?', [strtolower(trim($request->email))])->first();
-
-
-       // dd(trim($validatedData['email']));
-        //$user = User::where("email", $request->email)->first();
-
-        if(!$user){
-            return $this->sendError('User does not exist', 'ERROR', Response::HTTP_UNAUTHORIZED);
-        }
-
-        if (str_starts_with($validatedData['email'], 'default')) {
+        // Placeholder addresses assigned to meter-login accounts cannot receive email.
+        // This depends only on the input, so it reveals nothing about which accounts exist.
+        if (str_starts_with(strtolower(trim($validatedData['email'])), 'default')) {
             return $this->sendError('Please update your email address, default email not allowed', 'ERROR', Response::HTTP_UNAUTHORIZED);
         }
 
-        $pin = strval(rand(100000, 999999));
-        $user->update(['pin' => $pin]);
+        $user = $this->findUser($validatedData['email']);
 
-        //dispatch a welcome email to the user
-        dispatch(new PinJob($user));
+        // The response is identical whether or not the account exists, so this
+        // endpoint cannot be used to discover registered emails. The PIN is only
+        // ever sent by email, never returned here.
+        if ($user) {
+            $pin = $pins->issue($user, PinService::PURPOSE_PASSWORD_RESET);
 
-        return $this->sendSuccess( [
-            'payload' => $user,
-            'pin' => $user->pin,
-            'message' => 'A PIN has been generated for your account. Please check your email for the PIN to continue the process.',
+            if ($pin !== null) {
+                dispatch(new PinJob($user, $pin));
+            }
+        }
+
+        return $this->sendSuccess([
+            'message' => self::RESET_REQUESTED_MESSAGE,
         ], 'PIN generated', Response::HTTP_OK);
-
-
     }
 
 
-    public function verifyPass(Request $request){
+    public function verifyPass(Request $request, PinService $pins){
 
         $validatedData = $request->validate([
             'email' => 'required|string',
             'pin' => 'required|string',
-            // Add other validation rules as needed
         ]);
 
-        $user = User::where([  "email" => $validatedData['email'], 'pin' =>$validatedData['pin'] ])->first();
+        $user = $this->findUser($validatedData['email']);
 
-        if(!$user){
-            return $this->sendError('Invalid Option Sent', 'ERROR', Response::HTTP_UNAUTHORIZED);
+        // Not consumed here: the same PIN is submitted again to change-password.
+        if (!$user || !$pins->verify($user, PinService::PURPOSE_PASSWORD_RESET, $validatedData['pin'], false)) {
+            return $this->sendError('Invalid or expired PIN', 'ERROR', Response::HTTP_UNAUTHORIZED);
         }
-
-        //$transactionID = StringHelper::generateUUIDReference();
-        //$user->update(['pin' => $transactionID]);
 
         return $this->sendSuccess( [
             'payload' => $user,
@@ -77,38 +67,36 @@ class ForgotController extends BaseAPIController
 
     }
 
-    public function changePass(Request $request){
+    public function changePass(Request $request, PinService $pins){
 
-        // Validate the incoming request data
         $validatedData = $request->validate([
             'email' => 'required|string',
             'password' => 'required|string',
-            'confirm_password' => 'required|string|same:password', // Ensure confirm_password matches password
+            'confirm_password' => 'required|string|same:password',
             'pin' => 'required|string',
-            // Add other validation rules as needed
         ]);
 
-        // Find the user by their email address
-       // $user = User::where('email', $validatedData['email'])->first();
-        $user = User::where(["email" => $validatedData['email'], 'pin' =>$validatedData['pin'] ])->first();
+        $user = $this->findUser($validatedData['email']);
 
-        // Check if the user exists
-        if ($user) {
-            // Update the user's password
-            $user->password = Hash::make($validatedData['password']); // Hash the new password
-            $user->save();
-
-            $transactionID = StringHelper::generateUUIDReference();
-            $user->update(['pin' => '']);
-
-            return $this->sendSuccess( [
-                'payload' => $user,
-                'message' => 'Password changed successfully',
-            ], 'Successful', Response::HTTP_OK);
-            // Password changed successfully
-        } else {
-            // User not found
-            return $this->sendError('ERROR',  "Something wenth wrong, please make sure you are sending the correct parameters", Response::HTTP_UNAUTHORIZED);
+        // Consumed on success, so a reset PIN can change the password only once.
+        if (!$user || !$pins->verify($user, PinService::PURPOSE_PASSWORD_RESET, $validatedData['pin'])) {
+            return $this->sendError('ERROR',  "Invalid or expired PIN, please request a new one", Response::HTTP_UNAUTHORIZED);
         }
+
+        $user->password = Hash::make($validatedData['password']);
+        $user->save();
+
+        // Sign out every existing session, so anyone who had access before the reset loses it.
+        $user->tokens()->delete();
+
+        return $this->sendSuccess( [
+            'payload' => $user,
+            'message' => 'Password changed successfully',
+        ], 'Successful', Response::HTTP_OK);
+    }
+
+    private function findUser(string $email): ?User
+    {
+        return User::whereRaw('LOWER(email) = ?', [strtolower(trim($email))])->first();
     }
 }

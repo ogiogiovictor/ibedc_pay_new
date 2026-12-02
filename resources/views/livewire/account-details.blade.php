@@ -329,6 +329,25 @@
                                                             @endif
                                                         @endcanany
 
+                                                        @canany(['super_admin','billing'])
+                                                            @if(empty($account->map_id) && empty($account->account_no) && $account->status != 5)
+                                                                @if(!empty($account->dss))
+                                                                <button wire:click="generateMapId({{ $account->id }})"
+                                                                        wire:confirm="Generate MAP ID for this house?"
+                                                                        wire:loading.attr="disabled"
+                                                                        wire:target="generateMapId({{ $account->id }})"
+                                                                        class="btn btn-xs btn-warning" title="Generate MAP ID">
+                                                                    <span wire:loading.remove wire:target="generateMapId({{ $account->id }})">Generate MAPID</span>
+                                                                    <span wire:loading wire:target="generateMapId({{ $account->id }})">Generating...</span>
+                                                                </button>
+                                                                @else
+                                                                <button class="btn btn-xs btn-warning" disabled title="DSS is required before a MAP ID can be generated">
+                                                                    Generate MAPID
+                                                                </button>
+                                                                @endif
+                                                            @endif
+                                                        @endcanany
+
                                                         @canany(['super_admin'])
                                                             @if($account->status == 5 && $account->picture != "" && $account->lecan_link != "")
                                                             <button wire:click="move({{ $account->id }})"

@@ -77,5 +77,6 @@ class Kernel extends HttpKernel
         'agency_access' => \App\Http\Middleware\AgencyMiddleware::class,
         'super_admin_access' => \App\Http\Middleware\SuperAdminMiddleware::class,
         'new_account_access' => \App\Http\Middleware\AccountMiddleware::class,
+        'api_docs_access' => \App\Http\Middleware\ApiDocsAccess::class,
     ];
 }

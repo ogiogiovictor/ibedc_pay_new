@@ -20,8 +20,6 @@ use App\Http\Controllers\Payment\WalletPaymentConfirmation;
 use App\Http\Controllers\AppVersionController;
 use App\Http\Controllers\Middleware\TransactionHistory;
 
-
-
 /*
 |--------------------------------------------------------------------------
 | API Routes
@@ -32,9 +30,6 @@ use App\Http\Controllers\Middleware\TransactionHistory;
 | be assigned to the "api" middleware group. Make something great!
 |
 */
-
- 
- 
 
 //Route::group(['prefix' => 'V2_ibedc_OAUTH_tokenReviwed', 'middleware' => 'myAuth'], function () {
 Route::group(['prefix' => 'V3_OUTRIBD_iOAUTH_markedxMONITOR', 'middleware' => 'myAuth'], function () {
@@ -87,27 +82,28 @@ Route::group(['prefix' => 'V3_OUTRIBD_iOAUTH_markedxMONITOR', 'middleware' => 'm
  
 
         ///////////////////////// PAYMENT INITIATION FOR POSTPAID | PREPAID //////////////////
-        Route::group(['prefix' => 'payment'], function () {  
-            Route::resource('initiate-payment', PaymentController::class);
+        // Route::group(['prefix' => 'payment'], function () {  
+        //     Route::resource('initiate-payment', PaymentController::class);
         
-            Route::post('continue-payment', [PaymentController::class, 'continuePayment']);  // v2 process payment for flutterwave
+        //     Route::post('continue-payment', [PaymentController::class, 'continuePayment']);  // v2 process payment for flutterwave
 
            
 
-            Route::controller(CompletePayment::class)->group(function() {
-                Route::post('complete-payment', 'CompletePayment')->name('complete-payment');
-                Route::get('get-token-notification', 'TokenNotifications')->name('get-token-notification');
-                Route::post('retry-payment', 'retryPayment2')->name('retry-payment');
-            });
+        //     Route::controller(CompletePayment::class)->group(function() {
+        //         Route::post('complete-payment', 'CompletePayment')->name('complete-payment');
+        //         Route::get('get-token-notification', 'TokenNotifications')->name('get-token-notification');
+        //         Route::post('retry-payment', 'retryPayment2')->name('retry-payment');
+        //     });
 
-            Route::controller(WalletPaymentConfirmation::class)->group(function() {
-                Route::post('wallet-payment', 'CompletePayment')->name('wallet-payment');
-            });
+        //     Route::controller(WalletPaymentConfirmation::class)->group(function() {
+        //         Route::post('wallet-payment', 'CompletePayment')->name('wallet-payment');
+        //     });
 
           
-        });
+        // });
 
 
+        
     ///////////////////////// MIDDLEWARE PAYMENT HISTORY AND OUTSTANDING BALANCE //////////////////
         Route::group(['prefix' => 'middleware'], function () {  
            Route::controller(TransactionHistory::class)->group(function() {
@@ -143,10 +139,10 @@ Route::group(['prefix' => 'V3_OUTRIBD_iOAUTH_markedxMONITOR', 'middleware' => 'm
         //     Route::post('show-balance', [HomeController::class, 'showBalance']);
         // });
 
-        Route::prefix('outstanding')->controller(HomeController::class)->group(function () {
-            Route::post('get-balance', 'outBalance')->name('get-balance');
-            Route::post('show-balance', 'showBalance')->name('show-balance');
-        });
+        // Route::prefix('outstanding')->controller(HomeController::class)->group(function () {
+        //     Route::post('get-balance', 'outBalance')->name('get-balance');
+        //     Route::post('show-balance', 'showBalance')->name('show-balance');
+        // });
 
         
         ///////////////////////// OUTSTANDING BALANCE | PREPAID //////////////////
@@ -162,10 +158,10 @@ Route::group(['prefix' => 'V3_OUTRIBD_iOAUTH_markedxMONITOR', 'middleware' => 'm
         //     Route::get('wallet-summary', [WalletController::class, 'walletSummary']);
         // });
 
-        Route::prefix('wallet')->controller(WalletController::class)->group(function () {
-            Route::get('wallet-balance-history', 'retrieve')->name('wallet-balance-history');
-            Route::get('wallet-summary', 'walletSummary')->name('wallet-summary');
-        });
+        // Route::prefix('wallet')->controller(WalletController::class)->group(function () {
+        //     Route::get('wallet-balance-history', 'retrieve')->name('wallet-balance-history');
+        //     Route::get('wallet-summary', 'walletSummary')->name('wallet-summary');
+        // });
 
           ///////////////////////// DELETE ACCOUNT //////////////////
           Route::group(['prefix' => 'delete'], function () {  
@@ -186,19 +182,19 @@ Route::group(['prefix' => 'V3_OUTRIBD_iOAUTH_markedxMONITOR', 'middleware' => 'm
 
 
 
-Route::group(['prefix' => 'V2_polaris_OAUTHSIGNATURE_confirmation'], function () {
-    Route::resource('notify_payment_account', PolarisPaymentNotification::class)->only(['index', 'store', 'show'])->middleware('verify.signature');
-    //Route::resource('registration', RegisterController::class)->only(['index', 'store', 'show']);
-});
+// Route::group(['prefix' => 'V2_polaris_OAUTHSIGNATURE_confirmation'], function () {
+//     Route::resource('notify_payment_account', PolarisPaymentNotification::class)->only(['index', 'store', 'show'])->middleware('verify.signature');
+//     //Route::resource('registration', RegisterController::class)->only(['index', 'store', 'show']);
+// });
 
 
-//virtual account webhook
-Route::post('/webhook/flutterwave', [VirtualController::class, 'handleFlutterwaveWebhookFCMB']);
+// //virtual account webhook
+// Route::post('/webhook/flutterwave', [VirtualController::class, 'handleFlutterwaveWebhookFCMB']);
 
-Route::post('/webhook/dispatch/flutterwave', [VirtualController::class, 'handleSuccessWebHookDespatch']);
+// Route::post('/webhook/dispatch/flutterwave', [VirtualController::class, 'handleSuccessWebHookDespatch']);
 
-//Failed Transaction 
-Route::post('/webhook/failed/flutterwave', [VirtualController::class, 'handleFailedWebhookFCMB']);
+// //Failed Transaction 
+// Route::post('/webhook/failed/flutterwave', [VirtualController::class, 'handleFailedWebhookFCMB']);
 
 
 require_once __DIR__.'/agency.php';

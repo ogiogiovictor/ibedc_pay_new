@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Http;
 use App\Jobs\CustomerAccountJob;
 use App\Models\NAC\ContinueAccountCreation;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Log;
 use App\Services\IbedcPayLogService;
 use App\Models\NAC\PendingAccountCreation;
 
@@ -1126,9 +1127,13 @@ class AccountDetails extends Component
                 "business_hub" => $businessHub,
                 "longitude" => substr($uploadHouses->longitude ?? '', 0, 10),
                 "latitude" => substr($uploadHouses->latitude ?? '', 0, 10),
+                "tracking_id" =>  $landlordInfo->tracking_id ?? $uploadHouses->tracking_id ?? '',
+                "validated_by" => $uploadHouses->validated_by ?? '',
+                "evaluated_by" => $uploadHouses->evaluated_by ?? '',
+
             ];
 
-         //   dd($data);
+           // dd($data);
 
             $url = "https://ubvs.ibedc.com/api/integration/generate_account";
 
@@ -1858,6 +1863,52 @@ class AccountDetails extends Component
 
    
  
+
+    public function generateMapId($houseId)
+    {
+        // Server-side check: the button is hidden for other roles, but the action can still be called directly
+        if (!in_array(Auth::user()->authority, [RoleEnum::super_admin()->value, RoleEnum::billing()->value])) {
+            Session::flash('error', 'You are not allowed to generate a MAP ID.');
+            return;
+        }
+
+        $house = UploadHouses::where('id', $houseId)
+            ->where('tracking_id', $this->details->tracking_id)
+            ->first();
+
+        if (!$house) {
+            Session::flash('error', 'House record not found for this customer.');
+            return;
+        }
+
+        if ($house->status == '5') {
+            Session::flash('error', 'Cannot generate a MAP ID for a rejected house.');
+            return;
+        }
+
+        if (!empty($house->account_no)) {
+            Session::flash('error', 'This house already has an account number, so a MAP ID is not needed.');
+            return;
+        }
+
+        $result = app(\App\Services\MapIdService::class)->generate($house->id);
+
+        if ($result['success']) {
+            Session::flash('success', "MAP ID generated: {$result['map_id']}");
+        } else {
+            Log::error('Generate MAPID button failed', [
+                'id' => $house->id,
+                'by' => Auth::user()->email,
+                'message' => $result['message'],
+                'error' => $result['error'] ?? null,
+                'response' => $result['response'] ?? null,
+            ]);
+            Session::flash('error', 'MAP ID generation failed: ' . $result['message']
+                . (!empty($result['error']) ? ' - ' . $result['error'] : ''));
+        }
+
+        $this->mount($this->details->tracking_id);
+    }
 
     public function render()
     {

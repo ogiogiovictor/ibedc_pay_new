@@ -10,6 +10,8 @@ use App\Http\Controllers\BaseAPIController;
 use App\Models\NAC\UploadHouses;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
+use App\Enums\RoleEnum;
+use Illuminate\Validation\Rule;
 
 class BusinessLocation extends BaseAPIController
 {
@@ -36,12 +38,18 @@ class BusinessLocation extends BaseAPIController
 
     public function changeProfile(Request $request) {
 
+        // This endpoint changes another user's role and the location that scopes
+        // which customer data they can see, so only a super admin may call it.
+        if ($request->user()?->authority !== RoleEnum::super_admin()->value) {
+            return $this->sendError('Unauthorized.', 'ERROR', Response::HTTP_FORBIDDEN);
+        }
+
        $validated = $request->validate([
             'email' => 'required|email',
             'region' => 'sometimes|string|nullable',
             'business_hub' => 'sometimes|string|nullable',
             'sc' => 'sometimes|string|nullable',
-            'authority' => 'sometimes|string|nullable',
+            'authority' => ['sometimes', 'nullable', 'string', Rule::in(RoleEnum::toValues())],
         ]);
 
           $user = User::where("email", $validated['email'])->first();
@@ -54,7 +62,8 @@ class BusinessLocation extends BaseAPIController
         $updateData = collect($validated)->only(['region', 'business_hub', 'sc', 'authority'])->filter()->toArray();
 
         if (!empty($updateData)) {
-            $user->update($updateData);
+            // forceFill: 'authority' is not mass assignable; the caller and the value were checked above.
+            $user->forceFill($updateData)->save();
 
              return $this->sendSuccess($user, "Profile Successfully Updated", Response::HTTP_OK);
         }

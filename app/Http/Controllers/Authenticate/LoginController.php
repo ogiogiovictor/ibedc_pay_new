@@ -17,6 +17,7 @@ use App\Models\EMS\ZoneCustomers;
 use App\Models\ECMI\EcmiCustomers;
 use App\Helpers\StringHelper;
 use App\Services\AppService;
+use App\Services\PinService;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\DB;
@@ -71,11 +72,12 @@ class LoginController extends BaseAPIController
 
         if($user_status->status == 0 && $user_status->pin){
 
-            $pin = strval(rand(100000, 999999));
-            $user_status->update(['pin' => $pin]);
+            // Send a fresh activation PIN by email (rate limited by PinService)
+            $pin = app(PinService::class)->issue($user_status, PinService::PURPOSE_REGISTRATION);
 
-             //dispatch a welcome email to the user
-              dispatch(new PinJob($user_status));
+            if ($pin !== null) {
+                dispatch(new PinJob($user_status, $pin));
+            }
 
             return $this->sendError('Enter Pin To Activate', 'ERROR', Response::HTTP_UNAUTHORIZED);
         }
@@ -327,7 +329,7 @@ class LoginController extends BaseAPIController
             }
             
 
-                $addCustomer  = User::create([
+                $addCustomer  = User::forceCreate([
                     'name' => $getResponse["customerName"],
                     'email' => $email, 
                     'status' => 1,
@@ -366,7 +368,7 @@ class LoginController extends BaseAPIController
                 }
 
                 //The account is a postpaid account
-                $addCustomer  = User::create([
+                $addCustomer  = User::forceCreate([
                     'name' => $getResponse["customerName"],
                     'email' => isset($getResponse['email']) ? $getResponse['email'] :  "default-".$transactionID."@ibedc.com",
                     'status' => 1,

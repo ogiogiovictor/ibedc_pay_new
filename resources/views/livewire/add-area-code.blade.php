@@ -66,11 +66,15 @@
                             
                           <select name="bhub" class="form-control" wire:model="region">
                           <option value="">Select Region</option>
+                           <option value="HQ">HQ</option>
                           <option value="OGUN">OGUN</option>
                           <option value="KWARA">KWARA</option>
                           <option value="OSUN">OSUN</option>
                           <option value="OYO">OYO</option>
                           <option value="IBADAN">IBADAN</option>
+                          <option value="NEW OYO">NEW OYO</option>
+                          <option value="NEW OSUN">NEW OSUN</option>
+                          <option value="OGUN WEST">OGUN WEST</option>
                            
                         </select>
                         @error('region') <small class="text-danger">{{ $message }}</small>@enderror
@@ -88,9 +92,9 @@
                           <select name="bhub" class="form-control" wire:model="bhub">
                           <option value="">Select Business Hub</option>
                             @foreach($buid as $b)
-                              
-                                <option value="{{ $b->Name }}">{{ $b->Name }}</option>
-                            @endforeach
+                                
+                                  <option value="{{ $b->bhub }}">{{ $b->bhub }}</option>
+                              @endforeach
                            
                         </select>
                         @error('bhub') <small class="text-danger">{{ $message }}</small>@enderror
@@ -104,7 +108,14 @@
                         <div class="form-group row">
                           <label class="col-sm-3 col-form-label">Add Service Center</label>
                           <div class="col-sm-9">
-                            <input type="text" class="form-control" wire:model="service_center" />
+                            <!-- <input type="text" class="form-control" wire:model="service_center" /> -->
+                               <select name="service_center" class="form-control" wire:model="service_center">
+                             <option value="">Select Service Center</option>
+                              @foreach($get_service as $b)
+                                
+                                  <option value="{{ $b->service_center }}">{{ $b->service_center }}</option>
+                              @endforeach
+                        </select>
                             @error('service_center') <small class="text-danger">{{ $message }} </small>@enderror
                           </div>
                         </div>

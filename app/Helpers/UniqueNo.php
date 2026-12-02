@@ -20,12 +20,13 @@ class UniqueNo
      * @param integer $length length of the item no
      * @param boolean $ymd if time will be ymd or yymmdd
      * @param string $prefix the prefix to be added to the no
+     * @param int|null $timestamp date to encode in the no (defaults to now)
      * @return string
      */
-    public function generate(Callable $closure, $length = 12, $ymd = true, $prefix = ''): string
+    public function generate(Callable $closure, $length = 12, $ymd = true, $prefix = '', ?int $timestamp = null): string
     {
         $seed = 1;
-        while($closure($no = $this->formNo($seed, $length, $ymd, $prefix))) {
+        while($closure($no = $this->formNo($seed, $length, $ymd, $prefix, $timestamp))) {
             ++$seed;
         }
         return $no;
@@ -37,9 +38,12 @@ class UniqueNo
      * @param integer $length length of the item no
      * @param boolean $ymd if time will be ymd or yymmdd
      * @param string $prefix the prefix to be added to the no
+     * @param int|null $timestamp date to encode in the no (defaults to now)
      * @return string $no the generated no
      */
-    protected function formNo($seed, $length, $ymd, $prefix = ''){
+    protected function formNo($seed, $length, $ymd, $prefix = '', ?int $timestamp = null){
+        $timestamp = $timestamp ?? time();
+
         if($ymd){
             $lastYear = $this->baseYear;
 
@@ -72,10 +76,10 @@ class UniqueNo
                 $dayCollection[$i] = chr($j);
             }
             
-            $timePart = $yearCollection[date("Y")].$monthCollection[date("n")].$dayCollection[date("j")];
+            $timePart = $yearCollection[date("Y", $timestamp)].$monthCollection[date("n", $timestamp)].$dayCollection[date("j", $timestamp)];
         }
         else {
-            $timePart = date("y").date("m").date("d");
+            $timePart = date("y", $timestamp).date("m", $timestamp).date("d", $timestamp);
         }
         
         if ($diff = $length-strlen($seed)) {

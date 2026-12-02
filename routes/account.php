@@ -101,7 +101,8 @@ Route::group(['prefix' => 'V4IBEDC_new_account_setup_sync', 'middleware' => 'myA
         Route::get('regions', 'getRegion')->name('regions');
         Route::get('business_hub/{region_name}', 'getBusinessHubs')->name('business_hub');
         Route::get('service_centers/{business_hub_name}', 'getServiceCenter')->name('service_centers');
-        Route::post('change_location_profile', 'changeProfile')->name('change_location_profile');
+        // Changes another user's role and staff location: requires a signed-in super admin (checked in the controller).
+        Route::post('change_location_profile', 'changeProfile')->name('change_location_profile')->middleware('auth:sanctum');
 
 
             //Meter Programming Decision Tree API
@@ -125,11 +126,15 @@ Route::group(['prefix' => 'V4IBEDC_new_account_setup_sync'], function () {
 
         Route::post('get_pending_account_upload', 'pendingUpload')->name('get_pending_account_upload');
 
-         Route::get('get_prepaid_customers', 'getprepaidcustomers')->name('get_prepaid_customers');
+        // Disabled for security review: these were public with no authentication.
+        // get_prepaid_customers / get_postpaid_customers returned the full ECMI / EMS
+        // customer tables (PII) page by page, and sync_account let anyone trigger
+        // account creation in the billing system. Do not re-enable as public routes.
+        // Route::get('get_prepaid_customers', 'getprepaidcustomers')->name('get_prepaid_customers');
 
-         Route::get('get_postpaid_customers', 'getpostpaidcustomers')->name('get_postpaid_customers');
-         
-          Route::post('sync_account', 'syncAccount')->name('sync_account');
+        // Route::get('get_postpaid_customers', 'getpostpaidcustomers')->name('get_postpaid_customers');
+
+        // Route::post('sync_account', 'syncAccount')->name('sync_account');
 
     });
 });

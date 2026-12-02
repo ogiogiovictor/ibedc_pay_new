@@ -14,6 +14,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Wallet\WalletUser;
 use App\Enums\RoleEnum;
+use Illuminate\Validation\Rule;
 use App\Models\Transactions\PaymentTransactions;
 use App\Http\Requests\RegisterRequest;
 use Illuminate\Support\Facades\Hash;
@@ -34,11 +35,22 @@ class CreateAgents extends BaseAPIController
             return $this->sendError('Unauthorized.', Response::HTTP_FORBIDDEN);
         }
 
+        // The caller may only create roles below their own. Any other value
+        // (for example "super_admin") is rejected.
+        $allowedRoles = auth()->user()->hasRole(RoleEnum::super_admin()->value)
+            ? [RoleEnum::agent()->value, RoleEnum::agency_admin()->value]
+            : [RoleEnum::agent()->value];
+
+        $request->validate([
+            'authority' => ['required', 'string', Rule::in($allowedRoles)],
+        ]);
+
         try {
 
             // Create the user
             //$user = User::create($request->all());
-            $user = User::create([
+            // forceCreate: role and status are not mass assignable; the role was validated above.
+            $user = User::forceCreate([
                 'name' => $request->name,
                 'email' => $request->email,
                 'phone' => $request->phone,

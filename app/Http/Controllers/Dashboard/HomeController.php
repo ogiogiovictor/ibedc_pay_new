@@ -10,6 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 use App\Http\Controllers\BaseAPIController;
 use Illuminate\Support\Facades\Auth;
 use App\Services\PinService;
+use App\Jobs\PinJob;
 use App\Models\VirtualAccount;
 use App\Models\EMS\ZoneCustomers;
 
@@ -95,9 +96,14 @@ class HomeController extends BaseAPIController
             "account_type" => 'required'
         ]);
 
-        $email = $request->email ?: Auth::user()->email;
+        // The PIN always goes to the signed-in user's own email. The email in the
+        // request is no longer used, so a caller cannot trigger PINs for someone else.
+        $user = Auth::user();
+        $pin = app(PinService::class)->issue($user, PinService::PURPOSE_BALANCE);
 
-        $sendPin = (new PinService)->processPin($email);
+        if ($pin !== null) {
+            dispatch(new PinJob($user, $pin));
+        }
            // $user = $this->profile->userprofile(Auth::user()->id);
 
             return $this->sendSuccess([
@@ -139,7 +145,8 @@ class HomeController extends BaseAPIController
             "account_type" => 'required'
         ]);
 
-        $checkPin = $this->profile->checkPin($validatedData['email'], $validatedData['pin']);
+        // Not consumed, so the balance can be refreshed while the PIN is valid (15 minutes).
+        $checkPin = app(PinService::class)->verify(Auth::user(), PinService::PURPOSE_BALANCE, $validatedData['pin'], false);
 
         if($checkPin){
 

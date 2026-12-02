@@ -9,6 +9,9 @@ use Symfony\Component\HttpFoundation\Response;
 use App\Http\Controllers\BaseAPIController;
 use App\Http\Requests\RegisterRequest;
 use App\Jobs\RegistrationJob;
+use App\Services\PinService;
+use App\Enums\RoleEnum;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use App\Events\VirtualAccount;
 use Spatie\Permission\Models\Role;
@@ -35,33 +38,25 @@ class RegisterController extends BaseAPIController
     } 
 
 
-    public function store(RegisterRequest $request)  //RegisterRequest
+    public function store(RegisterRequest $request, PinService $pins)  //RegisterRequest
     {
-        
+
         DB::beginTransaction();
 
        // return $request->validated();
         try {
-            // Create the user
-            $user = User::create($request->validated());
-           
-            // Generate a PIN
-            $pin = strval(rand(100000, 999999));
-            $user->update(['pin' => $pin]);
-
-            // Assign role if authority exists
-            if (isset($request->authority)) {
-                $user->assignRole(strtolower($request->authority));
-            }
+            $user = $this->createCustomer($request);
+            $pin = $pins->issue($user, PinService::PURPOSE_REGISTRATION);
 
             // Dispatch welcome email
-            dispatch(new RegistrationJob($user));
+            if ($pin !== null) {
+                dispatch(new RegistrationJob($user, $pin));
+            }
 
             DB::commit(); // Commit transaction
 
             return $this->sendSuccess([
                 'payload' => $user,
-                'pin' => $user->pin,
                 'message' => 'A PIN has been generated for your account. Please check your email for the PIN to complete the registration process.',
             ], 'PIN generated', Response::HTTP_OK);
 
@@ -73,17 +68,34 @@ class RegisterController extends BaseAPIController
     }
 
 
+    /**
+     * Create a self-registered customer account.
+     *
+     * Only the whitelisted fields below are taken from the request. The role is
+     * always "customer" and the account starts inactive, pending PIN activation.
+     * Never pass $request->all() to User::create(): it would let the caller
+     * choose their own role, status or staff location.
+     */
+    private function createCustomer(RegisterRequest $request): User
+    {
+        $user = User::create(Arr::only($request->validated(), ['name', 'email', 'phone', 'password']));
+
+        $user->forceFill([
+            'authority' => RoleEnum::customer()->value,
+            'status' => '0',
+            'pin' => PinService::PENDING_MARKER,
+        ])->save();
+
+        return $user;
+    }
+
     public function storeRegister(RegisterRequest $request){
 
         DB::beginTransaction();
         try {
 
-            // Create the user
-            $user = User::create($request->all());
+            $user = $this->createCustomer($request);
 
-        
-
-         
             return $this->sendSuccess([
                 'payload' => $user,
                 'message' => 'A PIN has been generated for your account. Please check your email for the PIN to complete the registration process.',
@@ -98,21 +110,16 @@ class RegisterController extends BaseAPIController
     /**
      * Store a newly created resource in storage.
      */
-    public function store2(RegisterRequest $request)
+    public function store2(RegisterRequest $request, PinService $pins)
     {
-        
-        //create the user
-        $user = User::create($request->all());
 
-        //return $user;
-
-        $pin = strval(rand(100000, 999999));
-        $user->update(['pin' => $pin]);
-
-        isset($request->authority) ? $user->assignRole(strtolower($request->authority)) : '';
+        $user = $this->createCustomer($request);
+        $pin = $pins->issue($user, PinService::PURPOSE_REGISTRATION);
 
         //dispatch a welcome email to the user
-        dispatch(new RegistrationJob($user));
+        if ($pin !== null) {
+            dispatch(new RegistrationJob($user, $pin));
+        }
 
        // VirtualAccount::dispatch($user);
 
@@ -158,23 +165,19 @@ class RegisterController extends BaseAPIController
         //
     }
 
-    public function verifyPin(Request $request){
+    public function verifyPin(Request $request, PinService $pins){
 
         if(!$request->pin || !$request->email){
             return $this->sendError('Please enter Pin', 'ERROR', Response::HTTP_UNAUTHORIZED);
         }
 
-        // Get the authenticated user
+        $user = User::where('email', $request->email)->first();
 
-        $user = User::where(['pin' => $request->pin, 'email' => $request->email])->first();
-
-
-        // Check if the provided PIN matches the stored hashed PIN
-        if ($user && $request->pin == $user->pin) {
-            // PIN is correct
-
-            // Clear the stored PIN (optional, depending on your requirements)
-            $user->update(['pin' => "0", "status" => 1]);
+        // PinService checks the hash, the expiry and the attempt limit, and
+        // destroys the PIN on success so it cannot be reused.
+        if ($user && $pins->verify($user, PinService::PURPOSE_REGISTRATION, $request->pin)) {
+            // "0" clears the pending-activation marker
+            $user->forceFill(['pin' => "0", "status" => 1])->save();
 
             // Return the user object, token, and authorization
             return $this->sendSuccess([
@@ -182,43 +185,34 @@ class RegisterController extends BaseAPIController
             ], 'Pin successfully Verified', Response::HTTP_OK);
         }
 
-        // Incorrect PIN
-        return $this->sendError('Invalid PIN', 'The provided PIN is incorrect', Response::HTTP_UNAUTHORIZED);
+        // Incorrect, expired or locked-out PIN
+        return $this->sendError('Invalid PIN', 'The provided PIN is incorrect or has expired', Response::HTTP_UNAUTHORIZED);
 
 
     }
 
-    public function retyCode(Request $request){  // This pin will expire after 10mins do a job for that to remove pin and change to 0
-       
+    public function retyCode(Request $request, PinService $pins){  // PINs expire after 15 minutes (see PinService)
+
         if(!$request->email){
             return $this->sendError('Please send email', 'ERROR', Response::HTTP_UNAUTHORIZED);
         }
 
         $user = User::where('email', $request->email)->first();
 
+        // Placeholder "default..." addresses cannot receive email, so no PIN is issued for them.
+        if ($user && !str_starts_with($request->email, 'default')) {
+            $pin = $pins->issue($user, PinService::PURPOSE_REGISTRATION);
 
-        // Check if the provided PIN matches the stored hashed PIN
-        if ($user) {
-            // PIN is correct
-
-            // Clear the stored PIN (optional, depending on your requirements)
-            $pin = strval(rand(100000, 999999));
-            $user->update(['pin' => $pin]);
-
-            if (!str_starts_with($request->email, 'default')) {
-            //dispatch a welcome email to the user
-             dispatch(new RegistrationJob($user));
-             
+            if ($pin !== null) {
+                dispatch(new RegistrationJob($user, $pin));
             }
-
-            // Return the user object, token, and authorization
-            return $this->sendSuccess([
-                'user' => $user,
-                'pin' => $user->pin,
-            ], 'Pin successfully Generated', Response::HTTP_OK);
         }
 
-        return $this->sendError('User Does Not Exist', 'ERROR', Response::HTTP_UNAUTHORIZED);
+        // The same response whether or not the account exists. The PIN is only
+        // ever sent by email, and the account details are not returned.
+        return $this->sendSuccess([
+            'message' => 'If an account exists for this email, a new PIN has been sent to it.',
+        ], 'Pin successfully Generated', Response::HTTP_OK);
 
 
     }

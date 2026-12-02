@@ -321,6 +321,7 @@
                                                         <option value="surname">Surname</option>
                                                         <option value="status">Status</option>
                                                         <option value="email">Email</option>
+                                                        <option value="nin_number">NIN</option>
                                                         <option value="account_no">Account No</option>
                                                         <option value="map_id">Map ID</option>
                                                     </select>

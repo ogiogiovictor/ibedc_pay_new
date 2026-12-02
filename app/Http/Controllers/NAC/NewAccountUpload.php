@@ -27,6 +27,7 @@ use App\Models\EMS\BusinessUnit;
 use App\Models\ECMI\NewTarrif;
 use Illuminate\Support\Facades\Auth;
 use App\Models\OustsourceEmail;
+use App\Services\PinService;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Http;
 use App\Models\NAC\ServiceAreaCode;
@@ -49,34 +50,34 @@ class NewAccountUpload extends BaseAPIController
         }
 
 
-        //if exists return back the email and token code that u have updated in along side the email
-         $token = random_int(100000, 999999);
+        // The code is held hashed by PinService (15-minute expiry, 5 attempts,
+        // 5 codes an hour). It is only ever sent by email, never returned here,
+        // and is no longer written in plain text to the OustsourceEmail table.
+        $token = app(PinService::class)->issue($this->staffCodeOwner($email), PinService::PURPOSE_STAFF_UPLOAD);
 
-         $data = [
-            'email' => $request->email,
-            'token' => $token
-         ];
+        if ($token !== null) {
+            Mail::raw("Your verification code is: {$token}. It expires in 15 minutes.", function ($message) use ($email) {
+                $message->to($email)
+                        ->subject('Your Verification Code');
+            });
+        }
 
-         //update or insert token
-         $record = OustsourceEmail::updateOrCreate(
-            ['EMAIL_ADDRESS' => $email],   // condition to check
-            ['CODE' => $token],    // field(s) to update or insert
-           // ['EMAIL_ADDRESS' => $email]
-        );
-
-         // Send email with token
-        Mail::raw("Your verification code is: {$token}", function ($message) use ($email) {
-            $message->to($email)
-                    ->subject('Your Verification Code');
-        });
-
-         //Then save the token against the user email
          return $this->sendSuccess([
-                   'data' => $data,
+                   'data' => ['email' => $email],
+                   'message' => 'A verification code has been sent to your email.',
                 ], 'DTE Login Information', Response::HTTP_OK);
 
     }
 
+
+    /**
+     * The subject a staff code belongs to. An unsaved model keyed by the
+     * normalised email: nothing is written to the database.
+     */
+    private function staffCodeOwner(string $email): OustsourceEmail
+    {
+        return new OustsourceEmail(['EMAIL_ADDRESS' => strtolower(trim($email))]);
+    }
 
     public function pendingUpload(Request $request) {
 
@@ -86,14 +87,13 @@ class NewAccountUpload extends BaseAPIController
             'tracking_id' => 'required', 
         ]);
 
-        //validate code against the email 
-        $check = OustsourceEmail::where([
-            'EMAIL_ADDRESS' => $request->email,
-            'CODE' => $request->code,
-        ])->first();
+        // Not consumed on success, so the staff member can page through results
+        // while the code is valid. Wrong codes count towards the 5-attempt limit.
+        $email = strtolower(trim($request->email));
+        $valid = app(PinService::class)->verify($this->staffCodeOwner($email), PinService::PURPOSE_STAFF_UPLOAD, $request->code, false);
 
-        if (!$check) {
-            return $this->sendError('Invalid Code Provided, Please check your email', 'ERROR', Response::HTTP_FORBIDDEN);
+        if (!$valid) {
+            return $this->sendError('Invalid or expired code, please request a new one', 'ERROR', Response::HTTP_FORBIDDEN);
         }
 
 

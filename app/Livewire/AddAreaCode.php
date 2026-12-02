@@ -5,6 +5,8 @@ namespace App\Livewire;
 use Livewire\Component;
 use App\Models\EMS\BusinessUnit;
 use App\Models\ServiceCenterArea; 
+use App\Models\Location;
+
 
 class AddAreaCode extends Component
 {
@@ -16,9 +18,12 @@ class AddAreaCode extends Component
     public $dtm_email;
 
     public $buid; // for business hubs list
+    public $get_service;
 
     public function mount() {
-        $this->buid = BusinessUnit::orderby("Name", "asc")->get();
+        //$this->buid = BusinessUnit::orderby("Name", "asc")->get();
+        $this->buid = Location::distinct()->select('bhub')->get();
+        $this->get_service = Location::distinct()->select('service_center')->get();
     }
 
      public function addAreaCode()

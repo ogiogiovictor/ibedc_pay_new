@@ -14,12 +14,14 @@ class PinMail extends Mailable
     use Queueable, SerializesModels;
 
     private $user;
+    private $pin;
     /**
      * Create a new message instance.
      */
-    public function __construct($user)
+    public function __construct($user, string $pin)
     {
         $this->user = $user;
+        $this->pin = $pin;
     }
 
     /**
@@ -40,7 +42,7 @@ class PinMail extends Mailable
         return new Content(
             view: 'email.pin',
             with: ['name' => $this->user->name, 'email' => $this->user->email, 
-            'user_code' => $this->user->user_code, 'pin'=> $this->user->pin, 'phone' => $this->user->phone ],
+            'user_code' => $this->user->user_code, 'pin'=> $this->pin, 'phone' => $this->user->phone ],
         );
     }
 

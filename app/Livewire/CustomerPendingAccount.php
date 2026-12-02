@@ -936,6 +936,12 @@ class CustomerPendingAccount extends Component
 
             // Step 2: filter UploadHouses by those customer IDs
             $query->whereIn('customer_id', $customerIds);
+        } elseif ($this->clearOption === "nin_number") {
+            // NIN lives in continue_account_creations, linked by tracking_id
+            $nin = trim($this->clearValue);
+            $query->whereHas('landlordinfo', function ($q) use ($nin) {
+                $q->where('nin_number', $nin);
+            });
         }  elseif ($this->clearOption === "status") {
             $statusKey = strtolower(trim($this->clearValue));
             if (array_key_exists($statusKey, $statusMap)) {

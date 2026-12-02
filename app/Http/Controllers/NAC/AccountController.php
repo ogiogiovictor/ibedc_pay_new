@@ -237,26 +237,7 @@ class AccountController extends BaseAPIController
          }
 
 
-        //  $checkEMS = ZoneCustomers::where('Surname', $data['landlord_surname'])->where('FirstName', $data['landlord_othernames'])->first();
-
-        // if($checkEMS){
-        //      $buid = BusinessUnit::where("BUID", $checkEMS->BUID)->first();
-
-        //      if($buid) {
-        //         $data['duplicate'] = 1; // ✅ mark as suspected
-        //         $data['suspected_account'] =  $checkEMS->AccountNo ?? null;  // $buid->Name ?? null;
-        //        // return $this->sendError($buid, 'ERROR - ACCOUNT EXIST, VISIT OUR BILLING OFFICE FOR SUPPORT', Response::HTTP_UNAUTHORIZED);
-        //     }
-
-        //     //check the address if it is the same
-        //     $locationExists = UploadHouses::where(['full_address' => $checkEMS->Address1, "business_hub" => $buid->Name])->first();
-            
-        //     if($locationExists) {
-        //          $data['duplicate'] = 1; // keep suspected flag true
-        //          $data['suspected_account'] = $checkEMS->AccountNo ?? null;
-        //        // return $this->sendError($checkEMS, 'ERROR - ACCOUNT NO ALREADY EXIST VISIT OUR BILLING OFFICE FOR SUPPORT', Response::HTTP_UNAUTHORIZED);
-        //     }
-        // }
+       
 
         //Before you create check if the tracking ID already exist in the continue application model |  // Check if already continued
          $continueCustomer = ContinueAccountCreation::where('tracking_id', $request->tracking_id)->first();
@@ -269,14 +250,28 @@ class AccountController extends BaseAPIController
          }
 
 
-         // Check for NIN
+         // Check for NIN - a NIN can only be used with the email and telephone that first registered it
          $ninexist = ContinueAccountCreation::where('nin_number', $request->nin_number)->first();
 
-         if($ninexist) {
-                return $this->sendSuccess([
-                                    'customer' => $continueCustomer,
-                                ], 'CUSTOMER SUCCESSFULLY CREATED', Response::HTTP_OK);
-         }
+        if($ninexist) {
+                $ninOwnerEmail = strtolower(trim($ninexist->landlord_email ?? ''));
+                $currentEmail = strtolower(trim($request->landlord_email ?? ''));
+
+                $ninOwnerPhone = preg_replace('/\D/', '', $ninexist->landlord_telephone ?? '');
+                $currentPhone = preg_replace('/\D/', '', $request->landlord_telephone ?? '');
+
+                if($ninOwnerEmail != $currentEmail || $ninOwnerPhone != $currentPhone) {
+                    return $this->sendError('This NIN has already been used by another customer.', 'ERROR', Response::HTTP_UNAUTHORIZED);
+                }
+        }
+
+
+        if($ninexist) {
+             
+          // if($ninOwnerEmail != $currentEmail || $ninOwnerPhone != $currentPhone) {
+                return $this->sendError('This NIN has already exist,use tracking ID to login.', 'ERROR', Response::HTTP_UNAUTHORIZED);
+           // }
+        }
 
           // Prepare data
         $data = $request->except(['landloard_picture']); // Exclude picture from mass assignment
@@ -760,6 +755,7 @@ class AccountController extends BaseAPIController
     public function allBusinessHub(){
 
         $get_business_hubs = Regions::get();
+       // $get_business_hubs = ServiceAreaCode::get();
           
         return $this->sendSuccess([ 'business_hubs' => $get_business_hubs ], 'All Business Hubs', Response::HTTP_OK);
 
@@ -1189,7 +1185,7 @@ class AccountController extends BaseAPIController
 
             if ($hasPotentialMatch) {
                 //Add a flag for suspected account
-               // return $this->sendError('Landlord Information already exist. Please use your tracking ID to continue.', 'ERROR', Response::HTTP_UNAUTHORIZED);
+                return $this->sendError('Landlord Information already exist. Please use your tracking ID to continue.', 'ERROR', Response::HTTP_UNAUTHORIZED);
             }
          }
 

@@ -10,6 +10,10 @@ use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use App\Models\Location;
+use App\Mail\UserAccountCreated;
+use App\Enums\RoleEnum;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class AddUser extends Component
 {
@@ -27,6 +31,11 @@ class AddUser extends Component
 
     public function addUser()
     {
+        // The route is already limited to super admins. This repeats the check
+        // because Livewire actions can be called directly, without the page route.
+        if (Auth::user()?->authority !== RoleEnum::super_admin()->value) {
+            abort(403, 'Unauthorized action.');
+        }
 
         $this->validate([
             'user_name'      => 'required|string|max:255',
@@ -36,14 +45,15 @@ class AddUser extends Component
            // 'account_type'   => 'required|string|in:prepaid,postpaid',
             //'bhub'           => 'required|string',
            // 'service_center' => 'required|string',
-            'authority' => 'required|string',
+            'authority' => ['required', 'string', Rule::in(RoleEnum::toValues())],
             'password'  => 'required|string',
         ]);
 
 
         $plainPassword = $this->password;
 
-        $user = User::create([
+        // forceCreate: role and status are not mass assignable; this trusted admin action sets them.
+        $user = User::forceCreate([
             'name'      => $this->user_name,
             'email'     => trim($this->user_email),
             'phone'     => $this->user_phone,

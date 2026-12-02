@@ -23,16 +23,18 @@ class User extends Authenticatable
     /**
      * The attributes that are mass assignable.
      *
+     * 'authority' (role), 'status' (activation) and 'pin' (activation marker) are
+     * deliberately NOT here, so request data can never set them through
+     * create()/update()/fill(). Trusted server-side code sets them explicitly
+     * with forceFill() or forceCreate().
+     *
      * @var array<int, string>
      */
     protected $fillable = [
         'name',
         'email',
         'password',
-        'pin',
-        'status',
         'phone',
-        'authority',
         'meter_no_primary',
         'agency',
         'account_type',

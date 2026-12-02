@@ -49,6 +49,7 @@ use App\Livewire\RecordsTable;
 use App\Livewire\CreditUserWallet;
 use App\Livewire\ReportUpdate;
 use App\Http\Controllers\NAC\ReportExportController;
+use App\Http\Controllers\ApiDocsController;
 
 /*
 |--------------------------------------------------------------------------
@@ -63,6 +64,12 @@ use App\Http\Controllers\NAC\ReportExportController;
 Route::get('/', Login::class);
 Route::get('/login', Login::class)->name('login');
 Route::get('/track', TrackApplication::class)->name('track');
+
+// Developer API documentation for routes/api.php and routes/account.php.
+// Restricted to the emails in config/api_docs.php (not menu-based access).
+Route::get('/api-docs', [ApiDocsController::class, 'index'])
+    ->middleware(['auth', 'api_docs_access'])
+    ->name('api_docs');
 
 
 
